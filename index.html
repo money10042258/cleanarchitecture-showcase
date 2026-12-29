@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>CleanArchitecture 架構全覽</title>
+<style>
+:root{
+  --bg:#eef2f7; --surface:#ffffff; --surface2:#e6edf6; --ink:#12233a; --muted:#52657d;
+  --line:#c9d6e6; --navy:#0b1d33; --navy2:#12365e; --teal:#0e9b8a; --teal-d:#087a6c;
+  --amber:#e89b1c; --rose:#d94f6a; --violet:#6c5ce7; --sky:#2b7fd4; --green:#2e9e5b;
+  --code-bg:#0b1d33; --code-ink:#d7e9ff; --radius:16px;
+  --shadow:0 10px 30px rgba(11,29,51,.12);
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#0a1420;--surface:#12233a;--surface2:#182f4c;--ink:#e8f1fc;--muted:#a9bdd4;--line:#2a4464;--shadow:0 10px 30px rgba(0,0,0,.4)}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button,input,select{font:inherit;min-height:40px}
+button{cursor:pointer}
+a{color:var(--sky)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px 70px}
+/* hero */
+.hero{background:linear-gradient(150deg,var(--navy) 0%,var(--navy2) 60%,#0e5a6e 100%);color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:36px 36px}
+.hero-in{position:relative;max-width:1180px;margin:0 auto;padding:44px 18px 36px;display:grid;grid-template-columns:1.15fr .85fr;gap:30px;align-items:center}
+.hero h1{font-size:clamp(30px,5vw,52px);line-height:1.2;margin:8px 0 12px}
+.hero p{color:#cfe2f5;margin:0 0 14px;font-size:17px}
+.tag{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);padding:5px 12px;border-radius:999px;font-size:13px;letter-spacing:.06em}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:20px}
+.stat{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:24px;color:#7ef0dc}
+.stat span{font-size:13px;color:#cfe2f5}
+.hero-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.btn{border:0;border-radius:999px;padding:11px 22px;font-weight:700;background:var(--teal);color:#fff;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.btn.ghost{background:transparent;border:1.5px solid rgba(255,255,255,.6);color:#fff}
+.btn.plain{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+.btn:active{transform:scale(.98)}
+/* nav */
+.toc{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 4px 16px rgba(11,29,51,.08)}
+.toc-in{max-width:1180px;margin:0 auto;padding:8px 18px;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.toc a{white-space:nowrap;text-decoration:none;color:var(--ink);background:var(--surface2);padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;min-height:38px;display:inline-flex;align-items:center}
+section{margin-top:44px}
+h2{font-size:clamp(24px,3.6vw,34px);line-height:1.3;margin:0 0 8px}
+h3{font-size:20px;margin:22px 0 8px}
+.lead{color:var(--muted);font-size:17px;margin:0 0 18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.mnemonic{background:linear-gradient(120deg,#fff7e0,#ffedb8);border:1.5px dashed var(--amber);color:#6b4a00;border-radius:14px;padding:16px 18px;font-size:18px;font-weight:700;margin:16px 0}
+@media (prefers-color-scheme:dark){.mnemonic{background:#3a2f10;color:#ffd97a}}
+.mnemonic small{display:block;font-weight:500;font-size:14px;margin-top:4px}
+.callout{border-left:5px solid var(--teal);background:var(--surface2);border-radius:0 12px 12px 0;padding:14px 18px;margin:14px 0}
+.warn{border-left-color:var(--rose)}
+pre{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:16px;overflow-x:auto;font-size:13.5px;line-height:1.65;margin:12px 0}
+code{font-family:ui-monospace,Consolas,monospace}
+p code,li code,td code{background:var(--surface2);padding:1px 6px;border-radius:6px;font-size:.92em}
+table{width:100%;border-collapse:collapse;margin:14px 0;font-size:15px}
+th,td{border:1px solid var(--line);padding:10px 12px;text-align:left;vertical-align:top}
+th{background:var(--surface2)}
+ul,ol{padding-left:22px}
+li{margin:5px 0}
+/* layer explorer */
+.layers{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center}
+.layer-btns{display:grid;gap:10px}
+.layer-btn{text-align:left;border:2px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:14px 16px;width:100%}
+.layer-btn b{font-size:17px}
+.layer-btn span{display:block;color:var(--muted);font-size:14px}
+.layer-btn.active{border-color:var(--teal);background:var(--surface2)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;vertical-align:-2px}
+/* mindmap */
+.mind{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px;overflow:hidden}
+.mind-center{text-align:center;margin-bottom:16px}
+.mind-center span{display:inline-block;background:var(--navy2);color:#fff;font-weight:800;font-size:19px;padding:12px 26px;border-radius:999px}
+.branches{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.branch{border-top:5px solid var(--teal);background:var(--surface2);border-radius:0 0 12px 12px;padding:14px}
+.branch:nth-child(2){border-top-color:var(--sky)} .branch:nth-child(3){border-top-color:var(--amber)} .branch:nth-child(4){border-top-color:var(--rose)}
+.branch h4{margin:0 0 8px;font-size:16px}
+.branch ul{margin:0;padding-left:18px;font-size:14.5px}
+.branch .kou{margin-top:10px;font-weight:700;color:var(--teal-d);font-size:14px}
+@media (prefers-color-scheme:dark){.branch .kou{color:#7ef0dc}}
+/* flow */
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:16px 0}
+.step{flex:1 1 120px;background:var(--surface2);border:1.5px solid var(--line);border-radius:12px;padding:12px;text-align:center;font-weight:700;font-size:14.5px}
+.step small{display:block;font-weight:500;color:var(--muted)}
+.step.on{border-color:var(--teal);background:var(--teal);color:#fff}
+.step.on small{color:#d9fff7}
+.arrow{align-self:center;font-size:20px;color:var(--muted)}
+/* modules */
+.searchbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.searchbar input{flex:1 1 240px;padding:11px 16px;border:1.5px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink)}
+.chip{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 16px;font-weight:600}
+.chip.active{background:var(--navy2);color:#fff;border-color:var(--navy2)}
+.module{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;margin-bottom:18px;box-shadow:var(--shadow)}
+.module-head{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.num{background:var(--navy2);color:#7ef0dc;font-weight:800;border-radius:12px;padding:8px 12px;font-size:18px;min-width:54px;text-align:center}
+.module h3{margin:2px 0 4px;font-size:22px}
+.module .sub{color:var(--muted);margin:0}
+.pill{display:inline-block;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:2px 11px;font-size:13px;margin:2px 3px 2px 0;font-weight:600}
+.mini-mind{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.mini-mind div{background:var(--surface2);border-radius:12px;padding:12px;font-size:14.5px}
+.mini-mind b{display:block;margin-bottom:3px}
+/* interactive panels */
+.panel{background:var(--surface);border:2px solid var(--teal);border-radius:var(--radius);padding:22px;margin:18px 0}
+.panel h3{margin-top:0}
+select,input[type=text],input[type=number]{padding:10px 14px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+.result{border-radius:12px;padding:14px 16px;margin-top:14px;font-weight:600;background:var(--surface2)}
+.result.ok{background:#e2f6e9;color:#14532d;border:1.5px solid var(--green)}
+.result.bad{background:#fde8ec;color:#7a1226;border:1.5px solid var(--rose)}
+@media (prefers-color-scheme:dark){.result.ok{background:#123324;color:#a7f3c4}.result.bad{background:#3d1420;color:#ffb3c2}}
+.todo-item{display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:11px 14px;margin:8px 0;background:var(--surface)}
+.todo-item .done{text-decoration:line-through;color:var(--muted)}
+.small-btn{border:1px solid var(--line);background:var(--surface2);color:var(--ink);border-radius:999px;padding:7px 14px;font-weight:600;min-height:38px}
+.log{background:var(--code-bg);color:var(--code-ink);border-radius:12px;padding:14px 16px;font-family:ui-monospace,Consolas,monospace;font-size:13.5px;white-space:pre-wrap;word-break:break-word;max-height:280px;overflow:auto}
+/* tree */
+.tree{font-family:ui-monospace,Consolas,monospace;font-size:14px;line-height:2}
+.tree button{background:none;border:0;color:var(--ink);text-align:left;padding:4px 8px;border-radius:8px;min-height:36px;font-family:inherit;font-size:14px}
+.tree button:hover,.tree button.active{background:var(--surface2)}
+/* quiz + flash */
+.q{border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0;background:var(--surface)}
+.q p{font-weight:700;margin:0 0 10px}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:11px 14px;margin:7px 0}
+.opt.right{border-color:var(--green);background:#e2f6e9;color:#14532d}
+.opt.wrong{border-color:var(--rose);background:#fde8ec;color:#7a1226}
+@media (prefers-color-scheme:dark){.opt.right{background:#123324;color:#a7f3c4}.opt.wrong{background:#3d1420;color:#ffb3c2}}
+.explain{display:none;background:var(--surface2);border-radius:10px;padding:12px 14px;margin-top:10px}
+.flash{perspective:900px;height:190px;cursor:pointer}
+.flash-in{position:relative;width:100%;height:100%;transition:transform .5s;transform-style:preserve-3d}
+.flash.flipped .flash-in{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;padding:20px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.face.front{background:var(--navy2);color:#fff}
+.face.back{background:var(--teal);color:#fff;transform:rotateY(180deg)}
+.face b{font-size:20px}
+.face span{font-size:14px;opacity:.85;margin-top:8px}
+.checklist{list-style:none;padding:0}
+.checklist li{padding:10px 14px 10px 44px;position:relative;border:1px solid var(--line);border-radius:12px;margin:8px 0;background:var(--surface)}
+.checklist li::before{content:"✓";position:absolute;left:14px;top:9px;width:22px;height:22px;border-radius:50%;background:var(--teal);color:#fff;text-align:center;line-height:22px;font-weight:800;font-size:13px}
+footer{margin-top:50px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:20px}
+svg text{font-family:"Noto Sans TC","PingFang TC",sans-serif}
+@media (max-width:860px){
+  .hero-in{grid-template-columns:1fr}
+  .grid2,.grid3,.grid4,.layers{grid-template-columns:1fr}
+  .branches{grid-template-columns:1fr 1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  table{display:block;overflow-x:auto}
+}
+@media (max-width:520px){.branches{grid-template-columns:1fr}.card,.module,.panel{padding:17px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-in">
+    <div>
+      <span class="tag">11 個開源大案 · 第 1 個 · 架構範本類</span>
+      <h1>CleanArchitecture<br>架構全覽</h1>
+      <p>jasontaylordev 的 Clean Architecture Solution Template，GitHub 約兩萬星，是 ASP.NET Core 分層設計最常被面試官拿來問的標準範本。這一頁把它拆到你能自己講、自己改、自己做一個小版出來。</p>
+      <p><strong>先講清楚：</strong>這是別人的開源專案，只能當學習範本與架構參考，不能冒充自己的作品。正確用法是讀懂架構，自己做一個小版，作品集放你的版本加學習心得——第 13 章就教你套用到信保保證案件系統。</p>
+      <div class="hero-cta">
+        <a class="btn" href="#mindmap">先看心智圖口訣</a>
+        <a class="btn ghost" href="#lab">直接動手操作</a>
+      </div>
+      <div class="stats">
+        <div class="stat"><b>4</b><span>同心圓分層</span></div>
+        <div class="stat"><b>16</b><span>完整模組</span></div>
+        <div class="stat"><b>6</b><span>可操作實作台</span></div>
+        <div class="stat"><b>12</b><span>練習題附解析</span></div>
+      </div>
+    </div>
+    <div aria-label="四層同心圓架構圖">
+      <svg viewBox="0 0 400 400" width="100%" role="img" aria-label="Clean Architecture 四層同心圓：最內 Domain，往外 Application、Infrastructure、最外 Web，依賴箭頭向內">
+        <circle cx="200" cy="200" r="188" fill="#d94f6a" opacity=".9"/>
+        <circle cx="200" cy="200" r="142" fill="#e89b1c" opacity=".95"/>
+        <circle cx="200" cy="200" r="96" fill="#2b7fd4"/>
+        <circle cx="200" cy="200" r="52" fill="#0e9b8a"/>
+        <text x="200" y="205" text-anchor="middle" fill="#fff" font-weight="800" font-size="17">Domain</text>
+        <text x="200" y="128" text-anchor="middle" fill="#fff" font-weight="700" font-size="16">Application</text>
+        <text x="200" y="82" text-anchor="middle" fill="#fff" font-weight="700" font-size="16">Infrastructure</text>
+        <text x="200" y="36" text-anchor="middle" fill="#fff" font-weight="700" font-size="16">Web（Presentation）</text>
+        <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#fff"/></marker></defs>
+        <line x1="330" y1="330" x2="252" y2="252" stroke="#fff" stroke-width="3" marker-end="url(#ah)"/>
+        <text x="322" y="368" text-anchor="middle" fill="#fff" font-size="14" font-weight="700">依賴向內 →</text>
+      </svg>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="章節導覽"><div class="toc-in">
+  <a href="#mindmap">心智圖口訣</a><a href="#layers">四層探索</a><a href="#lab">互動實作台</a>
+  <a href="#modules">16 模組教材</a><a href="#quiz">練習題</a><a href="#flash">速記卡</a><a href="#interview">面試答題</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- 心智圖 -->
+<section id="mindmap">
+  <h2>整體心智圖：一張圖記住全部</h2>
+  <p class="lead">先背口訣，再看圖。考試與面試問到 Clean Architecture，腦中先浮出這張圖，就不會慌。</p>
+  <div class="mnemonic">總口訣：「領應基網，依賴向內；核心不靠外，外面可替換。」
+    <small>領＝Domain（領域）· 應＝Application（應用）· 基＝Infrastructure（基礎設施）· 網＝Web（呈現）。越內層越穩定，越外層越容易換。</small>
+  </div>
+  <div class="mind">
+    <div class="mind-center"><span>Clean Architecture</span></div>
+    <div class="branches">
+      <div class="branch"><h4>① Domain 領域層（最內）</h4>
+        <ul><li>Entities 實體（有身分）</li><li>Value Objects 值物件</li><li>Domain Events 領域事件</li><li>Enumerations 列舉</li><li>零外部依賴</li></ul>
+        <div class="kou">口訣：領地規矩，自己說了算</div></div>
+      <div class="branch"><h4>② Application 應用層</h4>
+        <ul><li>Commands 寫入指令</li><li>Queries 讀取查詢</li><li>Handlers 處理者（MediatR）</li><li>Validators 驗證（FluentValidation）</li><li>Interfaces 介面定義</li><li>Pipeline Behaviours 管線行為</li></ul>
+        <div class="kou">口訣：應用辦事，命令查詢分開走</div></div>
+      <div class="branch"><h4>③ Infrastructure 基礎層</h4>
+        <ul><li>EF Core DbContext</li><li>Entity Configuration 對應設定</li><li>Identity 身分驗證實作</li><li>Email／檔案／外部 API</li></ul>
+        <div class="kou">口訣：基礎打工，照介面做事</div></div>
+      <div class="branch"><h4>④ Web 呈現層（最外）</h4>
+        <ul><li>Minimal API Endpoints</li><li>Middleware 中介軟體</li><li>OpenAPI／Scalar 文件</li><li>Angular／React 前端（選配）</li><li>DI 組合根在這裡</li></ul>
+        <div class="kou">口訣：門面迎客，裡面不外露</div></div>
+    </div>
+  </div>
+  <div class="grid3" style="margin-top:16px">
+    <div class="card"><h3 style="margin-top:0">為什麼這樣分？</h3><p>業務邏輯不被框架、資料庫、畫面綁死。換資料庫、換前端，核心不用動。</p></div>
+    <div class="card"><h3 style="margin-top:0">怎麼驗收自己懂了？</h3><p>能回答三件事：依賴方向、每層放什麼、一個請求怎麼走完。本頁三個實作台就是驗收工具。</p></div>
+    <div class="card"><h3 style="margin-top:0">學習順序</h3><p>心智圖口訣 → 四層探索 → 請求流程模擬 → 逐章教材 → 練習題 → 速記卡 → 面試答題模板。</p></div>
+  </div>
+</section>
+
+<!-- 四層探索 -->
+<section id="layers">
+  <h2>四層探索：點一層，看一層</h2>
+  <p class="lead">官方文件的定義：四個同心圓層，根本規則只有一句——<strong>依賴指向內層</strong>。外層依賴內層，內層永遠不依賴外層。</p>
+  <div class="card layers">
+    <div>
+      <svg viewBox="0 0 400 400" width="100%" role="img" aria-label="可點選的四層同心圓圖">
+        <circle id="ring-web" cx="200" cy="200" r="188" fill="#d94f6a" style="cursor:pointer"/>
+        <circle id="ring-infra" cx="200" cy="200" r="142" fill="#e89b1c" style="cursor:pointer"/>
+        <circle id="ring-app" cx="200" cy="200" r="96" fill="#2b7fd4" style="cursor:pointer"/>
+        <circle id="ring-domain" cx="200" cy="200" r="52" fill="#0e9b8a" style="cursor:pointer"/>
+        <text x="200" y="206" text-anchor="middle" fill="#fff" font-weight="800" font-size="16" pointer-events="none">Domain</text>
+        <text x="200" y="128" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none">Application</text>
+        <text x="200" y="82" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none">Infrastructure</text>
+        <text x="200" y="36" text-anchor="middle" fill="#fff" font-weight="700" pointer-events="none">Web</text>
+      </svg>
+      <p style="text-align:center;color:var(--muted)">點圓圈或右邊按鈕切換</p>
+    </div>
+    <div>
+      <div class="layer-btns" id="layerBtns"></div>
+      <div class="result" id="layerDetail" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 互動實作台 -->
+<section id="lab">
+  <h2>互動實作台：點下去有反應才算懂</h2>
+  <p class="lead">六個可操作示範。不是看圖說故事，每一個都能親手試、立刻看到結果。</p>
+
+  <div class="panel">
+    <h3>實作台 1｜依賴方向檢查器</h3>
+    <p>選「誰依賴誰」，立刻判斷合不合 Clean Architecture 規則。這是面試最愛考的一題。</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <select id="depFrom" aria-label="依賴者">
+        <option>Domain</option><option>Application</option><option selected>Infrastructure</option><option>Web</option>
+      </select><span aria-hidden="true">→ 依賴 →</span>
+      <select id="depTo" aria-label="被依賴者">
+        <option>Domain</option><option selected>Application</option><option>Infrastructure</option><option>Web</option>
+      </select>
+      <button class="btn" id="depCheck">檢查</button>
+    </div>
+    <div class="result" id="depResult" aria-live="polite">試試看：Infrastructure 依賴 Application 合法嗎？再試 Domain 依賴 Infrastructure。</div>
+  </div>
+
+  <div class="panel">
+    <h3>實作台 2｜一個請求走完四層（流程模擬）</h3>
+    <p>情境：使用者在畫面上新增一筆待辦事項。按「下一步」，看請求怎麼一層一層往內走、再把結果送回來。</p>
+    <div class="flow" id="flowSteps"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn" id="flowNext">下一步</button>
+      <button class="btn plain" id="flowReset">重來</button>
+    </div>
+    <div class="result" id="flowText" aria-live="polite">按「下一步」開始。</div>
+  </div>
+
+  <div class="panel">
+    <h3>實作台 3｜CQRS 小系統：命令與查詢分開走</h3>
+    <p>這是 Application 層的核心玩法：<strong>Command</strong> 負責改變資料（新增、完成、刪除），<strong>Query</strong> 負責讀資料。下面的待辦清單就是照這個分工運作，操作紀錄會顯示每個動作走的是哪條路。</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <input type="text" id="todoInput" placeholder="輸入待辦事項，例如：讀完 Domain 章" style="flex:1 1 220px" aria-label="待辦事項">
+      <button class="btn" id="todoAdd">送出 CreateTodoItemCommand</button>
+      <button class="btn plain" id="todoQuery">執行 GetTodosQuery</button>
+    </div>
+    <div id="todoList" style="margin-top:12px"></div>
+    <h4>操作紀錄（MediatR 管線）</h4>
+    <div class="log" id="cqrsLog">尚未操作。先新增一筆試試。</div>
+  </div>
+
+  <div class="panel">
+    <h3>實作台 4｜專案資料夾探索器</h3>
+    <p><code>dotnet new ca-sln</code> 產生的解決方案長這樣。點任何一個資料夾，看它裡面放什麼、為什麼放那裡。</p>
+    <div class="grid2">
+      <div class="tree" id="tree"></div>
+      <div class="result" id="treeDetail" aria-live="polite" style="margin-top:0">點左邊的資料夾看說明。</div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>實作台 5｜程式碼放哪一層？分類挑戰</h3>
+    <p>給你一段程式碼的描述，你判斷它屬於哪一層。答對才算真的分得清楚。</p>
+    <div class="result" id="sortQuestion" aria-live="polite"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px" id="sortBtns"></div>
+    <div class="result" id="sortResult" aria-live="polite">共 8 題，答完看分數。</div>
+  </div>
+
+  <div class="panel">
+    <h3>實作台 6｜換掉基礎設施，核心動不動？</h3>
+    <p>Clean Architecture 最大的賣點：外層可替換。選一個替換情境，看哪些層要改、哪些層不用動。</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap" id="swapBtns"></div>
+    <div class="result" id="swapResult" aria-live="polite">選一個情境試試。</div>
+  </div>
+</section>
+
+<!-- 模組教材 -->
+<section id="modules">
+  <h2>16 模組完整教材</h2>
+  <p class="lead">每一章都有：白話說明、心智圖節點、記憶口訣、程式碼或對照表、面試考點。用搜尋或分類篩選找你要的章。</p>
+  <div class="searchbar">
+    <input type="text" id="modSearch" placeholder="搜尋模組，例如：CQRS、EF Core、測試、面試" aria-label="搜尋模組">
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px" id="catBtns"></div>
+  <div id="moduleList"></div>
+  <p id="noResult" style="display:none;color:var(--muted)">找不到符合的模組，換個關鍵字試試。</p>
+</section>
+
+<!-- 練習題 -->
+<section id="quiz">
+  <h2>練習題：12 題附解析</h2>
+  <p class="lead">點選答案立刻知道對錯與原因。全部答完看總分，錯的題目回對應章節重讀。</p>
+  <div id="quizList"></div>
+  <div class="result" id="quizScore" aria-live="polite">尚未作答。</div>
+</section>
+
+<!-- 速記卡 -->
+<section id="flash">
+  <h2>速記卡：點卡片翻面</h2>
+  <p class="lead">考前、面試前快速掃一遍。正面是問題，背面是答案加口訣。</p>
+  <div class="grid3" id="flashGrid"></div>
+</section>
+
+<!-- 面試 -->
+<section id="interview">
+  <h2>面試答題模板</h2>
+  <p class="lead">背熟這三段，面試官追問也不怕。重點是誠實：講你讀懂的架構與你自己做的小版，不冒充別人的專案。</p>
+  <div class="grid3">
+    <div class="card"><h3 style="margin-top:0">30 秒版</h3>
+      <p>「Clean Architecture 把系統分成 Domain、Application、Infrastructure、Web 四層，依賴一律指向內層。業務規則在最內層，不依賴資料庫和框架，所以好測試、好替換。Jason Taylor 的範本是 .NET 社群最常用的實作。」</p></div>
+    <div class="card"><h3 style="margin-top:0">2 分鐘版</h3>
+      <p>「Domain 放實體與業務規則，零外部依賴；Application 用 CQRS 加 MediatR 處理使用案例，並定義介面；Infrastructure 用 EF Core 實作那些介面；Web 是 Minimal API 入口，負責 DI 組合。一個請求從 Endpoint 進來，經 MediatR 管線驗證後到 Handler，再透過介面存取資料庫。好處是核心邏輯可以不開資料庫就單元測試，換資料庫或前端不影響核心。」</p></div>
+    <div class="card"><h3 style="margin-top:0">追問防禦</h3>
+      <ul>
+        <li>「為什麼不用傳統三層？」→ 三層依賴向下，業務層被資料層綁住；Clean Architecture 用介面反轉依賴。</li>
+        <li>「缺點呢？」→ 檔案多、小專案過度設計；簡單 CRUD 用它成本高於收益。</li>
+        <li>「你做過嗎？」→ 講你自己套架構做的小系統（第 13 章），不要說範本是你的。</li>
+      </ul></div>
+  </div>
+  <h3>驗收清單（自己查有沒有偷工）</h3>
+  <ul class="checklist">
+    <li>能默念總口訣「領應基網，依賴向內」並畫出同心圓</li>
+    <li>能說出每層放什麼、不放什麼</li>
+    <li>能解釋 Command 與 Query 的差別</li>
+    <li>能講完一個請求走四層的流程</li>
+    <li>練習題 12 題答對 10 題以上</li>
+    <li>能用 30 秒版回答面試官</li>
+  </ul>
+</section>
+
+<footer>
+  <p>資料來源：Clean Architecture Solution Template 官方文件——<a href="https://cleanarchitecture.jasontaylor.dev/docs/architecture/">架構總覽</a>、<a href="https://cleanarchitecture.jasontaylor.dev/docs/getting-started/">入門總覽</a>（2026-12-29 查證）。專案為 jasontaylordev/CleanArchitecture（GitHub，約兩萬星），本頁為學習整理，非官方文件，版本細節以官方文件為準。</p>
+  <p>11 個開源大案系列之一：CleanArchitecture、eShop、eShopOnWeb、ABP、MudBlazor、AntDesign Blazor、FluentUI Blazor、EF Core、Hangfire、Bitwarden Server、ASP.NET Core——逐個做成完整教材，缺一不可。</p>
+</footer>
+</main>
+
+<script>
+var LAYERS=[
+ {id:"domain",name:"Domain 領域層",color:"#0e9b8a",path:"src/Domain",kou:"領地規矩，自己說了算",
+  desc:"最內層。放企業級業務規則：就算沒有這套軟體也成立的規矩。Entities（TodoList、TodoItem）、Value Objects（如 Colour）、Domain Events、Enumerations。不依賴任何其他層或第三方框架。",
+  point:"面試考點：Domain 為什麼零依賴？因為它是全系統最穩定的核心，任何外層變化都不該波及它。"},
+ {id:"app",name:"Application 應用層",color:"#2b7fd4",path:"src/Application",kou:"應用辦事，命令查詢分開走",
+  desc:"編排使用案例，只依賴 Domain。Commands（新增／修改／刪除）、Queries（讀取）、Handlers（經 MediatR 執行）、Interfaces（如 IApplicationDbContext）、Validators（FluentValidation）、Pipeline Behaviours（驗證、記錄、效能等橫切關注）。",
+  point:"面試考點：介面定義在 Application、實作在 Infrastructure，這叫依賴反轉（DIP），是整個架構的機關所在。"},
+ {id:"infra",name:"Infrastructure 基礎層",color:"#e89b1c",path:"src/Infrastructure",kou:"基礎打工，照介面做事",
+  desc:"實作 Application 定義的介面，依賴 Application。EF Core 的 DbContext、每個實體的 IEntityTypeConfiguration 設定、Email／檔案儲存／第三方 API 等外部服務。",
+  point:"面試考點：換資料庫供應商只動這一層，Domain 與 Application 完全不用改——這就是「可替換」。"},
+ {id:"web",name:"Web 呈現層",color:"#d94f6a",path:"src/Web",kou:"門面迎客，裡面不外露",
+  desc:"系統入口，依賴 Application 與 Infrastructure（僅為了 DI 註冊）。Minimal API Endpoints、Middleware（錯誤處理、驗證）、OpenAPI／Scalar 文件、選配 Angular／React 前端（開發時以 proxy 連接）。",
+  point:"面試考點：Web 引用 Infrastructure 只為了在組合根註冊 DI，業務程式碼不該直接碰 Infrastructure。"}
+];
+var layerBtns=document.getElementById("layerBtns");
+function showLayer(i){
+  var L=LAYERS[i];
+  document.getElementById("layerDetail").innerHTML="<strong>"+L.name+"</strong>（<code>"+L.path+"</code>）<br>"+L.desc+"<br><br>口訣：<strong>"+L.kou+"</strong><br>"+L.point;
+  var bs=layerBtns.querySelectorAll("button");
+  for(var j=0;j<bs.length;j++) bs[j].classList.toggle("active",j===i);
+}
+LAYERS.forEach(function(L,i){
+  var b=document.createElement("button");b.className="layer-btn";
+  b.innerHTML='<span class="dot" style="background:'+L.color+'"></span><b>'+L.name+'</b><span>'+L.path+" · "+L.kou+"</span>";
+  b.onclick=function(){showLayer(i)};layerBtns.appendChild(b);
+});
+[["ring-domain",0],["ring-app",1],["ring-infra",2],["ring-web",3]].forEach(function(p){
+  document.getElementById(p[0]).addEventListener("click",function(){showLayer(p[1])});
+});
+showLayer(0);
+
+/* 實作台1 依賴檢查 */
+var ORDER={Domain:0,Application:1,Infrastructure:2,Web:3};
+document.getElementById("depCheck").onclick=function(){
+  var f=document.getElementById("depFrom").value,t=document.getElementById("depTo").value;
+  var r=document.getElementById("depResult");
+  if(f===t){r.className="result";r.textContent="同一層內互相引用是正常的（同一個專案裡的類別本來就互相使用）。規則管的是跨層方向。";return;}
+  if(ORDER[f]>ORDER[t]){
+    r.className="result ok";
+    var extra=(f==="Web"&&t==="Infrastructure")?"但注意：Web 引用 Infrastructure 只准用在 DI 註冊（組合根），業務程式碼直接呼叫 Infrastructure 就破功了。":"外層依賴內層，方向正確。";
+    r.textContent="✓ 合法："+f+" → "+t+"。"+extra;
+  }else{
+    r.className="result bad";
+    r.textContent="✗ 違規："+f+" → "+t+" 是內層依賴外層。正確做法："+f+" 只定義介面，由 "+t+" 來實作介面，依賴就反轉過來了。";
+  }
+};
+
+/* 實作台2 流程 */
+var FLOW=[
+ ["使用者畫面","Angular／React 或任何前端","使用者按下「新增待辦」，前端送出 HTTP POST 請求。"],
+ ["Web Endpoint","Minimal API","Endpoint 收到請求，把資料組成 CreateTodoItemCommand，交給 MediatR 發送。Endpoint 本身不寫業務邏輯，只負責接客。"],
+ ["Pipeline Behaviours","MediatR 管線","請求先過管線：LoggingBehaviour 記錄、ValidationBehaviour 用 FluentValidation 檢查欄位。驗證不過直接擋下，根本進不了 Handler。"],
+ ["Command Handler","Application 層","Handler 執行使用案例：建立 TodoItem 實體，透過 IApplicationDbContext 介面存檔。注意它只認介面，不知道背後是 SQL Server 還是 PostgreSQL。"],
+ ["Domain 實體","Domain 層","TodoItem 實體套用自己的業務規則（例如標題不可空白、完成狀態的轉換規則），並可能發出 Domain Event。"],
+ ["Infrastructure","EF Core DbContext","真正的 DbContext 實作介面，把實體寫進資料庫。換資料庫只改這裡。"],
+ ["回應使用者","Web → 前端","結果沿原路送回：Handler 回傳新編號，Endpoint 回 HTTP 201，前端更新畫面。"]
+];
+var flowBox=document.getElementById("flowSteps"),flowIdx=-1;
+FLOW.forEach(function(s,i){
+  if(i>0){var a=document.createElement("span");a.className="arrow";a.textContent="→";flowBox.appendChild(a);}
+  var d=document.createElement("div");d.className="step";d.innerHTML=s[0]+"<small>"+s[1]+"</small>";flowBox.appendChild(d);
+});
+function flowRender(){
+  var steps=flowBox.querySelectorAll(".step");
+  steps.forEach(function(el,i){el.classList.toggle("on",i===flowIdx)});
+  document.getElementById("flowText").textContent=flowIdx<0?"按「下一步」開始。":("第 "+(flowIdx+1)+" 步／共 "+FLOW.length+" 步："+FLOW[flowIdx][2]);
+}
+document.getElementById("flowNext").onclick=function(){if(flowIdx<FLOW.length-1)flowIdx++;flowRender();};
+document.getElementById("flowReset").onclick=function(){flowIdx=-1;flowRender();};
+flowRender();
+
+/* 實作台3 CQRS */
+var todos=[{id:1,title:"背總口訣：領應基網",done:true},{id:2,title:"做完依賴方向檢查器",done:false}];
+var nextId=3,logLines=[];
+function log(msg){logLines.unshift(msg);document.getElementById("cqrsLog").textContent=logLines.slice(0,12).join("\n");}
+function renderTodos(){
+  var box=document.getElementById("todoList");box.innerHTML="";
+  if(!todos.length){box.innerHTML="<p style='color:var(--muted)'>清單是空的，新增一筆吧。</p>";return;}
+  todos.forEach(function(t){
+    var d=document.createElement("div");d.className="todo-item";
+    d.innerHTML='<span class="'+(t.done?"done":"")+'">#'+t.id+" "+t.title+"</span>";
+    var btns=document.createElement("span");
+    var b1=document.createElement("button");b1.className="small-btn";b1.textContent=t.done?"取消完成":"完成";
+    b1.onclick=function(){t.done=!t.done;log("[Command] UpdateTodoItemCommand → Handler → IApplicationDbContext.SaveChanges（#"+t.id+" done="+t.done+"）");renderTodos();};
+    var b2=document.createElement("button");b2.className="small-btn";b2.textContent="刪除";b2.style.marginLeft="6px";
+    b2.onclick=function(){todos=todos.filter(function(x){return x.id!==t.id});log("[Command] DeleteTodoItemCommand → Handler → 刪除 #"+t.id);renderTodos();};
+    btns.appendChild(b1);btns.appendChild(b2);d.appendChild(btns);box.appendChild(d);
+  });
+}
+document.getElementById("todoAdd").onclick=function(){
+  var v=document.getElementById("todoInput").value.trim();
+  if(!v){log("[Validation] FluentValidation 擋下：Title 不可空白，請求未進入 Handler。");return;}
+  todos.push({id:nextId,title:v,done:false});
+  log("[Command] CreateTodoItemCommand → ValidationBehaviour ✓ → Handler → 新增 #"+nextId+"「"+v+"」");
+  nextId++;document.getElementById("todoInput").value="";renderTodos();
+};
+document.getElementById("todoQuery").onclick=function(){
+  var done=todos.filter(function(t){return t.done}).length;
+  log("[Query] GetTodosQuery → Handler → 回傳 "+todos.length+" 筆（已完成 "+done+" 筆）。Query 只讀不寫，可獨立最佳化。");
+};
+renderTodos();
+
+/* 實作台4 資料夾 */
+var TREE=[
+ ["src/Domain","最內層專案（Class Library）。Entities、Value Objects、Domain Events、Enumerations。零外部依賴，連 EF Core 都不引用。"],
+ ["src/Application","應用層專案（Class Library）。依功能切分的 Commands／Queries／Handlers、Validators、Interfaces、Pipeline Behaviours。只引用 Domain。"],
+ ["src/Infrastructure","基礎層專案（Class Library）。EF Core DbContext、實體對應設定、Identity、Email 與外部服務實作。引用 Application。"],
+ ["src/Web","呈現層專案（ASP.NET Core Web API）。Minimal API Endpoints、Middleware、OpenAPI／Scalar、DI 組合根。引用 Application 與 Infrastructure。"],
+ ["src/Web/ClientApp","選配前端（Angular 或 React），建立專案時選了 UI 框架才會出現，開發時由 Web 以 proxy 連接。"],
+ ["tests/Domain.UnitTests","Domain 單元測試。不開資料庫、不開 HTTP，測實體與值物件的業務規則，跑起來最快。"],
+ ["tests/Application.UnitTests","Application 單元測試。用假的介面實作（Mock）測 Handler 與 Validator。"],
+ ["tests/Application.FunctionalTests","功能測試。真的啟動 Web 與資料庫，測完整請求流程，數量最少但最接近真實。"]
+];
+var treeBox=document.getElementById("tree");
+TREE.forEach(function(t){
+  var b=document.createElement("button");b.textContent="📁 "+t[0];b.style.display="block";b.style.width="100%";
+  b.onclick=function(){
+    treeBox.querySelectorAll("button").forEach(function(x){x.classList.remove("active")});
+    b.classList.add("active");
+    document.getElementById("treeDetail").innerHTML="<strong><code>"+t[0]+"</code></strong><br>"+t[1];
+  };
+  treeBox.appendChild(b);
+});
+
+/* 實作台5 分類挑戰 */
+var SORT=[
+ ["TodoItem 實體：標題不可空白、完成後不可再編輯的規則","Domain","業務規則屬於 Domain，實體自己守規矩。"],
+ ["CreateTodoItemCommand 與它的 Handler","Application","使用案例編排在 Application，經 MediatR 執行。"],
+ ["EF Core DbContext 與資料表對應設定","Infrastructure","資料庫存取是基礎設施細節，實作 Application 的介面。"],
+ ["Minimal API Endpoint：POST /api/todoitems","Web","HTTP 入口在 Web 層，只負責接請求、送 Command。"],
+ ["IApplicationDbContext 介面定義","Application","介面定義在內層（Application），實作在外層（Infrastructure），這就是依賴反轉。"],
+ ["寄送 Email 的 SMTP 實作","Infrastructure","外部服務整合屬於 Infrastructure，Application 只定義 IEmailService 介面。"],
+ ["Colour 值物件：以 RGB 值相等判定相同","Domain","值物件是 Domain 概念，沒有身分、不可變。"],
+ ["FluentValidation 驗證規則：Title 必填且最長 200 字","Application","輸入驗證跟著 Command 走，在 Application 的 Validators 裡。"]
+];
+var sortIdx=0,sortScore=0,sortAnswered=false;
+var sortBtns=document.getElementById("sortBtns");
+["Domain","Application","Infrastructure","Web"].forEach(function(name){
+  var b=document.createElement("button");b.className="chip";b.textContent=name;
+  b.onclick=function(){
+    if(sortAnswered||sortIdx>=SORT.length)return;
+    sortAnswered=true;
+    var ok=name===SORT[sortIdx][1];if(ok)sortScore++;
+    document.getElementById("sortResult").className="result "+(ok?"ok":"bad");
+    document.getElementById("sortResult").textContent=(ok?"✓ 答對！":"✗ 答錯，正確是 "+SORT[sortIdx][1]+"。")+SORT[sortIdx][2]+"（目前 "+sortScore+"／"+(sortIdx+1)+"）";
+    var nx=document.createElement("button");nx.className="btn";nx.textContent=sortIdx===SORT.length-1?"看總分":"下一題";nx.style.marginLeft="10px";
+    nx.onclick=function(){sortIdx++;sortAnswered=false;sortRender();};
+    document.getElementById("sortResult").appendChild(nx);
+  };
+  sortBtns.appendChild(b);
+});
+function sortRender(){
+  if(sortIdx>=SORT.length){
+    document.getElementById("sortQuestion").textContent="挑戰結束！";
+    document.getElementById("sortResult").className="result "+(sortScore>=7?"ok":"");
+    document.getElementById("sortResult").textContent="總分 "+sortScore+"／"+SORT.length+"。"+(sortScore>=7?"分層觀念過關，面試可以講了。":"回第 2 章四層總覽再讀一次，然後重玩。");
+    var rb=document.createElement("button");rb.className="btn";rb.textContent="重玩一次";rb.style.marginLeft="10px";
+    rb.onclick=function(){sortIdx=0;sortScore=0;sortAnswered=false;sortRender();};
+    document.getElementById("sortResult").appendChild(rb);
+    return;
+  }
+  document.getElementById("sortQuestion").textContent="第 "+(sortIdx+1)+" 題：「"+SORT[sortIdx][0]+"」屬於哪一層？";
+  document.getElementById("sortResult").className="result";
+  document.getElementById("sortResult").textContent="目前得分 "+sortScore+"／"+SORT.length;
+}
+sortRender();
+
+/* 實作台6 替換情境 */
+var SWAPS=[
+ ["SQL Server → PostgreSQL","只改 Infrastructure：換 EF Core 供應商與連線字串、重跑 Migration。Domain、Application、Web 業務程式碼一行不動，因為它們只認 IApplicationDbContext 介面。"],
+ ["Angular → React 前端","只改 Web/ClientApp。後端 API 契約不變，四層後端完全不用動。這就是「門面可換、核心不動」。"],
+ ["SMTP → SendGrid 寄信","只改 Infrastructure 的 Email 實作。Application 只定義 IEmailService 介面，呼叫端不知道也不在乎背後是誰寄的。"],
+ ["新增手機 App 入口","新增一個呈現層專案，重用同一套 Application 使用案例。業務邏輯只寫一次，Web 與 App 共用。"],
+ ["業務規則改變：待辦完成後 30 天自動封存","改 Domain（規則）與 Application（新增封存 Command／排程觸發）。Infrastructure 與 Web 幾乎不用動——變化被關在內層。"]
+];
+var swapBtns=document.getElementById("swapBtns");
+SWAPS.forEach(function(s){
+  var b=document.createElement("button");b.className="chip";b.textContent=s[0];
+  b.onclick=function(){
+    swapBtns.querySelectorAll("button").forEach(function(x){x.classList.remove("active")});
+    b.classList.add("active");
+    document.getElementById("swapResult").className="result ok";
+    document.getElementById("swapResult").textContent=s[1];
+  };
+  swapBtns.appendChild(b);
+});
+</script>
+<script>
+/* ===== 16 模組教材 ===== */
+var MODULES=[
+{n:1,cat:"觀念",title:"為什麼需要 Clean Architecture",sub:"Uncle Bob 的同心圓，解決「改一處、壞十處」",
+ kou:"口訣：核心不靠外，外面可替換",mind:[["痛點","業務邏輯跟 SQL、畫面攪在一起"],["解法","分層＋依賴向內"],["源頭","Robert C. Martin（Uncle Bob）2012"],["親戚","洋蔥架構、六角形架構同家族"]],
+ body:"<p>傳統寫法常把業務規則寫在 Controller 裡、SQL 散落各處，換個資料庫或改個畫面就全系統陪葬。Clean Architecture 的想法很簡單：<strong>把最穩定的業務規則放在最中心，讓所有依賴都指向它</strong>，框架、資料庫、UI 這些容易變的東西推到外圍，隨時可換。</p><p>Jason Taylor 把這套原則做成 ASP.NET Core 專案範本（dotnet new ca-sln），開箱就有四層專案、CQRS、驗證、身分驗證與測試專案，所以成為 .NET 社群最常被引用的實作。</p>",
+ table:[["特性","白話意思"],["可測試 Testable","Domain／Application 不依賴資料庫與 HTTP，業務邏輯可直接單元測試"],["可替換 Replaceable","資料庫、寄信、檔案儲存藏在介面後面，換掉不碰核心"],["好找 Discoverable","功能以垂直切片組織，一個使用案例的程式碼集中在一個資料夾"],["抗變化 Stable","外層換框架、換資料庫，內層不受波及"]],
+ exam:"面試考點：先講痛點再講解法，不要一開口就背四層名稱。"},
+{n:2,cat:"觀念",title:"四層總覽與依賴規則",sub:"領應基網，一張表看懂全部",
+ kou:"口訣：領應基網，依賴向內；內不靠外，外可替換",mind:[["Domain","業務規則，零依賴"],["Application","使用案例，定義介面"],["Infrastructure","實作介面，接外部世界"],["Web","入口與 DI 組合根"]],
+ body:"<p>四個專案、四種責任。判斷一段程式碼該放哪層，只問一句：<strong>它依賴誰？</strong>越接近業務本質放越內，越接近技術細節放越外。</p>",
+ table:[["層","專案型態","依賴誰","放什麼"],["Domain","Class Library","誰都不依賴","實體、值物件、領域事件、列舉"],["Application","Class Library","Domain","Commands、Queries、Handlers、Validators、介面"],["Infrastructure","Class Library","Application","DbContext、對應設定、外部服務"],["Web","ASP.NET Core Web API","Application＋Infrastructure（僅 DI）","Endpoints、Middleware、OpenAPI、前端"]],
+ exam:"面試考點：Web 引用 Infrastructure 只為 DI 註冊——這句講出來，面試官就知道你真的讀過。"},
+{n:3,cat:"Domain",title:"Domain 層：實體、值物件、事件、列舉",sub:"領地規矩，自己說了算",
+ kou:"口訣：實體有身分，值物看內容，事件記發生",mind:[["Entities","TodoList、TodoItem"],["Value Objects","Colour，不可變"],["Domain Events","事情發生了"],["Enumerations","強型別列舉"]],
+ body:"<p><strong>Entity（實體）</strong>有身分編號，兩個編號不同的待辦就算標題一樣也是兩筆。<strong>Value Object（值物件）</strong>沒有身分，值相同就相等，例如顏色 Colour，而且不可變（改值等於換一個新的）。<strong>Domain Event（領域事件）</strong>記錄「發生過的事」，例如待辦被完成，其他模組可以訂閱反應。<strong>Enumeration</strong>是比 enum 更強的列舉型別，可帶行為。</p><pre><code>public class TodoItem : BaseAuditableEntity\n{\n    public int ListId { get; set; }\n    public string? Title { get; set; }\n    public bool Done { get; set; }\n    public PriorityLevel Priority { get; set; }\n}</code></pre><p>關鍵紀律：Domain 不引用 EF Core、不引用 ASP.NET Core、不引用任何第三方框架。它是純粹的業務語言。</p>",
+ exam:"面試考點：Entity 與 Value Object 的差別＝有沒有身分。這題答錯，整章重讀。"},
+{n:4,cat:"Application",title:"Application 層：CQRS 與 MediatR",sub:"命令查詢分開走，Handler 各司其職",
+ kou:"口訣：寫用命令，讀用查詢，中介者送信",mind:[["Command","改變狀態"],["Query","只讀資料"],["Handler","實際辦事的人"],["MediatR","送信的中介者"]],
+ body:"<p><strong>CQRS</strong>（Command Query Responsibility Segregation）把「寫」和「讀」拆成兩條路：新增／修改／刪除走 Command，查詢走 Query。好處是兩邊可以各自最佳化、各自驗證、各自授權。</p><p><strong>MediatR</strong> 是中介者：Endpoint 不直接呼叫 Handler，而是把 Command 丟給 MediatR，由它找到對應 Handler 執行。送件者與辦事者互不認識，耦合降到最低。</p><pre><code>public record CreateTodoItemCommand(int ListId, string? Title)\n    : IRequest&lt;int&gt;;\n\npublic class CreateTodoItemCommandHandler\n    : IRequestHandler&lt;CreateTodoItemCommand, int&gt;\n{\n    private readonly IApplicationDbContext _context;\n    // 建構子注入介面，不認得真正的 DbContext\n    public async Task&lt;int&gt; Handle(\n        CreateTodoItemCommand request, CancellationToken ct)\n    {\n        var entity = new TodoItem {\n            ListId = request.ListId, Title = request.Title };\n        _context.TodoItems.Add(entity);\n        await _context.SaveChangesAsync(ct);\n        return entity.Id;\n    }\n}</code></pre>",
+ exam:"面試考點：Handler 注入的是介面 IApplicationDbContext，不是 DbContext 本人——依賴反轉的現場證據。"},
+{n:5,cat:"Application",title:"驗證與管線行為：FluentValidation＋Pipeline",sub:"進門先檢查，橫切關注集中管",
+ kou:"口訣：驗證擋門口，管線管全部",mind:[["Validator","欄位規則"],["ValidationBehaviour","自動執行驗證"],["LoggingBehaviour","記錄耗時"],["PerformanceBehaviour","慢請求警告"]],
+ body:"<p>每個 Command／Query 可以配一個 <strong>FluentValidation</strong> 驗證器，用流暢語法寫規則：</p><pre><code>public class CreateTodoItemCommandValidator\n    : AbstractValidator&lt;CreateTodoItemCommand&gt;\n{\n    public CreateTodoItemCommandValidator()\n    {\n        RuleFor(v =&gt; v.Title).MaximumLength(200).NotEmpty();\n    }\n}</code></pre><p>驗證器不用自己呼叫——MediatR 的 <strong>Pipeline Behaviour</strong> 像機場安檢通道，每個請求進 Handler 前自動過一遍：記錄、驗證、效能監測。橫切關注（cross-cutting concerns）集中寫一次，全系統適用，不用每個 Handler 重複貼。</p>",
+ exam:"面試考點：Pipeline Behaviour 解決什麼？答：驗證／記錄／授權這類每支 API 都要做的事，集中一處、自動套用。"},
+{n:6,cat:"Infrastructure",title:"Infrastructure 層：EF Core 與外部服務",sub:"基礎打工，照介面做事",
+ kou:"口訣：介面在內，實作在外",mind:[["DbContext","實作 IApplicationDbContext"],["Configuration","實體對應資料表"],["Identity","帳號密碼實作"],["外部服務","Email、檔案、API"]],
+ body:"<p>Application 定義 <code>IApplicationDbContext</code> 介面，Infrastructure 用 EF Core 的 <code>ApplicationDbContext</code> 實作它。每個實體另有 <code>IEntityTypeConfiguration&lt;T&gt;</code> 設定資料表對應（欄位長度、必填、關聯），讓 Domain 實體保持乾淨、不背資料庫屬性標籤。</p><p>身分驗證（ASP.NET Core Identity）、寄信、檔案儲存、第三方 API 串接也都在這層。原則：<strong>所有「碰外部世界」的程式碼都關在這裡</strong>，核心永遠不直接碰。</p>",
+ exam:"面試考點：為什麼實體不加 [Required]、[MaxLength] 標籤？因為那是資料庫關注，屬於 Infrastructure 的 Configuration，不該污染 Domain。"},
+{n:7,cat:"Web",title:"Web 層：Minimal API、Middleware、OpenAPI",sub:"門面迎客，裡面不外露",
+ kou:"口訣：Endpoint 只接客，邏輯往內送",mind:[["Endpoints","Minimal API 路由"],["Middleware","錯誤處理、驗證"],["OpenAPI／Scalar","API 文件"],["ClientApp","Angular／React 選配"]],
+ body:"<p>Web 層是系統入口。新版範本用 <strong>Minimal API Endpoints</strong> 取代傳統 Controller：每個功能一個 Endpoint 類別，定義路由、把請求組成 Command／Query 送給 MediatR、回傳結果。Endpoint 保持薄薄一層，不寫業務邏輯。</p><p><strong>Middleware</strong> 處理錯誤回應格式、身分驗證等全域事項；<strong>OpenAPI／Scalar</strong> 自動產生 API 文件頁面；選配的 Angular／React 前端放在 <code>Web/ClientApp</code>，開發時以 proxy 連到後端。</p><pre><code>app.MapPost(\"/api/todoitems\", async (\n    CreateTodoItemCommand command, ISender sender) =&gt;\n        Results.Created(\"/api/todoitems\",\n            await sender.Send(command)));</code></pre>",
+ exam:"面試考點：Endpoint 薄、Handler 厚。Endpoint 只做 HTTP 轉換，業務全在 Application。"},
+{n:8,cat:"觀念",title:"依賴注入與組合根",sub:"誰把零件組起來？只有入口知道全貌",
+ kou:"口訣：介面宣告需求，組合根負責配對",mind:[["DI 容器","ASP.NET Core 內建"],["組合根","Web 的 Program.cs"],["註冊","AddApplicationServices 等"],["生命週期","Scoped／Transient／Singleton"]],
+ body:"<p>每層提供自己的註冊方法（例如 <code>AddApplicationServices</code>、<code>AddInfrastructureServices</code>），Web 層的 <code>Program.cs</code> 是<strong>組合根（Composition Root）</strong>：唯一知道所有實作類別、負責把它們註冊進 DI 容器的地方。這也是 Web 必須引用 Infrastructure 的唯一理由。</p><p>其他層只宣告「我需要 IApplicationDbContext」，容器自動把實作送進建構子。換實作只要改註冊，不用改使用端——這就是依賴注入配上依賴反轉的威力。</p>",
+ table:[["生命週期","意思","常見用途"],["Transient","每次要都給新的","輕量無狀態服務"],["Scoped","一個 HTTP 請求共用一個","DbContext、Handler"],["Singleton","全程式只有一個","設定、快取"]],
+ exam:"面試考點：DbContext 為什麼是 Scoped？一個請求共用同一個追蹤上下文，又不會跨請求互相污染。"},
+{n:9,cat:"觀念",title:"資料流：一個請求走完四層",sub:"背下這條路，面試畫白板就靠它",
+ kou:"口訣：門面接、管線查、應用辦、基礎存",mind:[["1 Web","Endpoint 組 Command"],["2 管線","驗證與記錄"],["3 Application","Handler 辦事"],["4 Infrastructure","EF Core 存檔"]],
+ body:"<p>完整路徑（實作台 2 可以一步步走）：前端送 POST → Web Endpoint 組成 Command → MediatR 管線做記錄與驗證 → Handler 建立 Domain 實體 → 透過介面呼叫存檔 → Infrastructure 的 DbContext 寫入資料庫 → 結果沿原路回傳 HTTP 201。</p><p>注意方向感：<strong>控制流往內走，依賴方向也往內指</strong>。Handler 呼叫介面時，看起來是往外呼叫資料庫，但編譯期依賴指向的是 Application 自己定義的介面——這正是依賴反轉的精髓，也是最多人講錯的地方。</p>",
+ exam:"面試考點：被問「Handler 呼叫資料庫不就依賴外層了嗎？」答：它依賴的是自己層定義的介面，實作在外層，依賴方向仍然向內。"},
+{n:10,cat:"品質",title:"測試策略：單元、功能、架構測試",sub:"分層的最大紅利就是好測",
+ kou:"口訣：內層快測，外層真測，規則自動查",mind:[["Domain 單元測試","測業務規則"],["Application 單元測試","Mock 介面測 Handler"],["功能測試","真啟動全系統"],["架構測試","自動檢查依賴方向"]],
+ body:"<p>因為內層不依賴資料庫與 HTTP，測試可以分層進行：Domain 與 Application 用快速單元測試大量覆蓋（Handler 測試時把介面換成假的 Mock），功能測試只留少量、真的啟動 Web 與資料庫驗證完整流程。</p><p>進階玩法是<strong>架構測試</strong>：寫測試自動檢查「Domain 不得引用 Infrastructure」這類規則，有人寫錯依賴方向，CI 直接紅燈。架構紀律從靠自覺變成靠自動檢查。</p>",
+ table:[["測試層","速度","數量","測什麼"],["單元測試","快","多","規則、Handler、Validator"],["整合／功能測試","慢","少","完整請求、真資料庫"],["架構測試","快","少","依賴方向、命名規則"]],
+ exam:"面試考點：測試金字塔——底層單元測試多而快，頂層功能測試少而真。分層讓金字塔成立。"},
+{n:11,cat:"實作",title:"安裝與建立專案：dotnet new ca-sln",sub:"三行指令，完整解決方案到手",
+ kou:"口訣：裝範本、建專案、跑起來",mind:[["安裝範本","dotnet new install"],["建立","dotnet new ca-sln"],["執行","dotnet run --project src/Web"],["前端","Angular／React／無"]],
+ body:"<pre><code># 1. 安裝範本（NuGet 套件 Clean.Architecture.Solution.Template）\ndotnet new install Clean.Architecture.Solution.Template\n\n# 2. 建立新解決方案（可選前端框架）\ndotnet new ca-sln -n MyApp\n\n# 3. 執行 Web 專案\ndotnet run --project src/Web</code></pre><p>產出包含 Domain、Application、Infrastructure、Web 四個專案加測試專案，TodoList／TodoItem 是內建範例功能，照著它的結構新增自己的功能就是最快的學習法：複製一個垂直切片、改名、改規則。</p><p>提醒：指令與選項會隨版本調整，實際操作前先查官方文件（本頁底部有連結），不要背死舊版參數。</p>",
+ exam:"實作考點：新增功能時照 TodoItem 的切片複製：實體→Command→Validator→Handler→Endpoint→Configuration，一條龍。"},
+{n:12,cat:"實作",title:"範例拆解：TodoList 與 TodoItem 逐檔看",sub:"範本內建的活教材",
+ kou:"口訣：一片切片，六個檔案",mind:[["Domain","TodoList、TodoItem"],["Application","Commands／Queries"],["Infrastructure","Configuration"],["Web","Endpoints"]],
+ body:"<p>範本用待辦清單當範例：<code>TodoList</code>（清單）包含多個 <code>TodoItem</code>（事項），事項有標題、完成狀態、優先級。功能以<strong>垂直切片</strong>組織：建立事項的 Command、Validator、Handler 放在同一個資料夾，找程式碼開一個資料夾就好，不用在整個解決方案裡撈。</p>",
+ table:[["檔案","層","責任"],["TodoItem.cs","Domain","實體與業務規則"],["CreateTodoItemCommand.cs","Application","指令定義"],["CreateTodoItemCommandValidator.cs","Application","輸入驗證"],["CreateTodoItemCommandHandler.cs","Application","執行建立"],["TodoItemConfiguration.cs","Infrastructure","資料表對應"],["TodoItems.cs（Endpoints）","Web","HTTP 路由"]],
+ exam:"面試考點：垂直切片 vs 水平分層——範本是「分層為骨、切片為肉」，兩者並用。"},
+{n:13,cat:"實作",title:"套用到自己的作品：信保保證案件小系統",sub:"把別人的架構，變成你的作品集",
+ kou:"口訣：範例換皮，架構不變，作品是你的",mind:[["Domain","保證案件、企業、額度"],["Application","受理、審核、查詢案件"],["Infrastructure","EF Core 存案件"],["Web","案件 API 與畫面"]],
+ body:"<p>這是把學習變作品的關鍵一步。照 Todo 範例的結構，把領域換成信用保證：</p><ul><li><strong>Domain</strong>：GuaranteeCase（保證案件）、Enterprise（企業）、GuaranteeAmount（保證額度值物件）、CaseStatus（案件狀態列舉：受理／審核中／核准／駁回）。業務規則例如「額度不可為負」「駁回後不可直接核准」寫在實體裡。</li><li><strong>Application</strong>：CreateGuaranteeCaseCommand、ApproveCaseCommand、GetCasesQuery，各配 Validator 與 Handler。</li><li><strong>Infrastructure</strong>：EF Core DbContext 與案件資料表對應，先用 SQLite 就能跑。</li><li><strong>Web</strong>：Minimal API Endpoints 加簡單畫面，能新增案件、查詢清單、核准／駁回。</li></ul><p>作品集放這個小系統加學習心得，面試時講：「我研究了 Jason Taylor 的 Clean Architecture 範本，然後用同一套架構自己做了一個保證案件系統。」——誠實又有料，比冒充強一百倍。</p>",
+ exam:"面試考點：能講出你把哪個範例檔案對應到哪個案件功能，證明你真的動手做過。"},
+{n:14,cat:"品質",title:"常見錯誤與反模式",sub:"這些坑，面試官專門挖來問",
+ kou:"口訣：邏輯不外流，介面不過度",mind:[["貧血模型","實體只有欄位沒規則"],["EF 洩漏","IQueryable 流出介面"],["過度抽象","每類都配介面"],["邏輯寫在 Endpoint","門面變廚房"]],
+ body:"<ul><li><strong>貧血領域模型</strong>：實體只有 get/set，規則全散在 Handler。解法：規則回到實體方法裡。</li><li><strong>EF Core 洩漏</strong>：介面回傳 IQueryable，Application 不知不覺依賴 EF 語意。解法：介面只暴露需要的操作與 DTO。</li><li><strong>過度抽象</strong>：每個類別都配一個介面，檔案爆炸。解法：只在跨層邊界用介面。</li><li><strong>Endpoint 寫業務邏輯</strong>：門面變廚房，邏輯無法重用與測試。解法：Endpoint 只轉換 HTTP。</li><li><strong>小專案硬套</strong>：三支 CRUD 套四層加 CQRS，成本高於收益。解法：先評估規模（下一章）。</li></ul>",
+ exam:"面試考點：能講缺點與反模式的人，才是真的用過的人。只講優點像背廣告。"},
+{n:15,cat:"面試",title:"與其他架構比較：三層、eShop、ABP",sub:"知道什麼時候不用它",
+ kou:"口訣：小用三層，大用乾淨，框架用 ABP",mind:[["傳統三層","簡單直接"],["Clean Architecture","核心獨立"],["eShop","微服務參考"],["ABP","企業框架全家桶"]],
+ body:"<table><tr><th>架構</th><th>適合</th><th>代價</th></tr><tr><td>傳統三層（UI／BLL／DAL）</td><td>小型 CRUD、快速交付</td><td>業務層依賴資料層，難測難換</td></tr><tr><td>Clean Architecture</td><td>中大型、長期維護、規則複雜</td><td>檔案多、學習曲線陡</td></tr><tr><td>dotnet/eShop</td><td>微服務、.NET Aspire 雲端原生</td><td>分散式複雜度高</td></tr><tr><td>ABP Framework</td><td>企業系統要權限／租戶／模組化</td><td>框架綁定深、學習量大</td></tr></table><p>判斷原則：<strong>業務規則越複雜、系統活得越久，Clean Architecture 越划算</strong>；一次性小工具用它就是殺雞用牛刀。面試講得出取捨，比無條件推崇高明。</p>",
+ exam:"面試考點：被問「為什麼選這個架構」時，用規模與壽命回答，不要用「因為它流行」。"},
+{n:16,cat:"面試",title:"完整學習路線與驗收",sub:"從看懂到做得出來的四個階段",
+ kou:"口訣：先背圖，再走流程，後做小版",mind:[["階段一","背心智圖與口訣"],["階段二","走完實作台 1–6"],["階段三","跑起範本改 Todo"],["階段四","做保證案件小系統"]],
+ body:"<ol><li><strong>背圖</strong>：總口訣與四層心智圖，能默畫同心圓。</li><li><strong>操作</strong>：六個實作台全部玩過，分類挑戰 7 分以上，練習題 10 分以上。</li><li><strong>動手</strong>：安裝範本、跑起來、把 TodoItem 加一個欄位走完整條切片。</li><li><strong>作品</strong>：照第 13 章做保證案件小系統，寫學習心得，放進作品集。</li></ol><p>四階段走完，你對這個專案的理解就從「看過」變成「做過」，面試怎麼問都不怕。</p>",
+ exam:"驗收標準：能教別人講一遍，才算真的學會。用本頁當講稿試講一次。"}
+];
+var CATS=["全部","觀念","Domain","Application","Infrastructure","Web","實作","品質","面試"];
+var curCat="全部";
+var catBox=document.getElementById("catBtns");
+CATS.forEach(function(c){
+  var b=document.createElement("button");b.className="chip"+(c==="全部"?" active":"");b.textContent=c;
+  b.onclick=function(){curCat=c;catBox.querySelectorAll("button").forEach(function(x){x.classList.remove("active")});b.classList.add("active");renderModules();};
+  catBox.appendChild(b);
+});
+function renderModules(){
+  var kw=document.getElementById("modSearch").value.trim().toLowerCase();
+  var list=document.getElementById("moduleList");list.innerHTML="";var shown=0;
+  MODULES.forEach(function(m){
+    var hay=(m.title+m.sub+m.cat+m.body+m.kou).toLowerCase();
+    if(curCat!=="全部"&&m.cat!==curCat)return;
+    if(kw&&hay.indexOf(kw)<0)return;
+    shown++;
+    var d=document.createElement("article");d.className="module";
+    var mind=m.mind.map(function(x){return "<div><b>"+x[0]+"</b>"+x[1]+"</div>"}).join("");
+    var tbl="";
+    if(m.table){tbl="<table>"+m.table.map(function(r,i){return "<tr>"+r.map(function(c){return (i===0?"<th>":"<td>")+c+(i===0?"</th>":"</td>")}).join("")+"</tr>"}).join("")+"</table>";}
+    d.innerHTML='<div class="module-head"><div class="num">'+m.n+'</div><div><h3>'+m.title+'</h3><p class="sub">'+m.sub+'</p><span class="pill">'+m.cat+'</span></div></div>'
+      +'<div class="mnemonic">'+m.kou+'</div>'
+      +'<div class="mini-mind">'+mind+'</div>'
+      +m.body+tbl
+      +'<div class="callout">'+m.exam+'</div>';
+    list.appendChild(d);
+  });
+  document.getElementById("noResult").style.display=shown?"none":"block";
+}
+document.getElementById("modSearch").addEventListener("input",renderModules);
+renderModules();
+
+/* ===== 練習題 ===== */
+var QUIZ=[
+["Clean Architecture 的根本規則是什麼？",["依賴指向外層","依賴指向內層","每層都要有介面","資料庫放在最內層"],1,"外層依賴內層，內層永不依賴外層。口訣：領應基網，依賴向內。"],
+["哪一層完全不依賴其他層與第三方框架？",["Web","Infrastructure","Application","Domain"],3,"Domain 是最內層，零外部依賴，連 EF Core 都不引用。"],
+["IApplicationDbContext 介面定義在哪一層？",["Infrastructure","Application","Domain","Web"],1,"介面定義在 Application，實作在 Infrastructure，這就是依賴反轉。"],
+["Command 與 Query 的差別是？",["Command 讀、Query 寫","Command 寫、Query 讀","兩者一樣","Command 只給管理員"],1,"CQRS：寫入走 Command，讀取走 Query，分開最佳化。"],
+["MediatR 在架構中扮演什麼角色？",["資料庫","前端框架","中介者，把請求送到對應 Handler","驗證工具"],2,"MediatR 是送信的中介者，Endpoint 與 Handler 互不認識。"],
+["FluentValidation 的驗證何時執行？",["存檔之後","Pipeline Behaviour 在 Handler 前自動執行","使用者按按鈕時","永遠不執行"],1,"ValidationBehaviour 在管線中自動驗證，不過關直接擋下。"],
+["Web 層引用 Infrastructure 的唯一正當理由是？",["寫業務邏輯","查資料庫","DI 註冊（組合根）","寄 Email"],2,"Web 是組合根，引用 Infrastructure 只為註冊 DI。"],
+["Entity 與 Value Object 的關鍵差別？",["Entity 比較大","Entity 有身分，Value Object 以值相等判定","Value Object 有身分","沒有差別"],1,"實體有編號，值物件看內容且不可變。"],
+["想把 SQL Server 換成 PostgreSQL，主要改哪一層？",["Domain","Application","Infrastructure","全部都要改"],2,"只改 Infrastructure 的 EF Core 供應商與設定，核心不動。"],
+["下列哪個是反模式？",["Endpoint 只做 HTTP 轉換","業務邏輯寫在 Endpoint 裡","Handler 注入介面","實體封裝業務規則"],1,"Endpoint 是門面，業務邏輯要往內送到 Application／Domain。"],
+["小到只有三支 CRUD 的一次性工具，適合套 Clean Architecture 嗎？",["非常適合","不適合，過度設計成本高於收益","一定要套","看心情"],1,"規模小、壽命短就用簡單架構。講得出取捨才是真懂。"],
+["面試被問「這專案是你做的嗎？」正確回答是？",["說是自己做的","說研究了開源範本，並用同架構自己做了小系統","避而不答","說是團隊做的"],1,"誠實講學習過程與自己的小版，面試官一問細節就知道真假。"]
+];
+var answered={},correct=0;
+var qBox=document.getElementById("quizList");
+QUIZ.forEach(function(q,qi){
+  var d=document.createElement("div");d.className="q";
+  d.innerHTML="<p>第 "+(qi+1)+" 題："+q[0]+"</p>";
+  q[1].forEach(function(opt,oi){
+    var b=document.createElement("button");b.className="opt";b.textContent="ABCD"[oi]+"．"+opt;
+    b.onclick=function(){
+      if(answered[qi])return;answered[qi]=true;
+      var right=oi===q[2];if(right)correct++;
+      d.querySelectorAll(".opt").forEach(function(el,i){
+        if(i===q[2])el.classList.add("right");
+        else if(i===oi)el.classList.add("wrong");
+      });
+      var ex=d.querySelector(".explain");ex.style.display="block";
+      ex.textContent=(right?"✓ 答對。":"✗ 答錯。")+q[3];
+      var done=Object.keys(answered).length;
+      document.getElementById("quizScore").textContent=done<QUIZ.length
+        ?"已答 "+done+"／"+QUIZ.length+" 題，目前答對 "+correct+" 題。"
+        :"完成！總分 "+correct+"／"+QUIZ.length+"。"+(correct>=10?"過關，面試可以上場了。":"錯的題目回對應章節重讀，再答一次。");
+    };
+    d.appendChild(b);
+  });
+  var ex=document.createElement("div");ex.className="explain";d.appendChild(ex);
+  qBox.appendChild(d);
+});
+
+/* ===== 速記卡 ===== */
+var FLASH=[
+["四層由內而外？","Domain → Application → Infrastructure → Web","領應基網，依賴向內"],
+["依賴規則一句話？","外層依賴內層，內層永不依賴外層","核心不靠外"],
+["介面定義在哪、實作在哪？","定義在 Application，實作在 Infrastructure","依賴反轉"],
+["CQRS 是什麼？","Command 寫、Query 讀，兩條路分開","寫用命令，讀用查詢"],
+["MediatR 做什麼？","中介者送信，Endpoint 不直接呼叫 Handler","送信不認人"],
+["驗證怎麼自動執行？","Pipeline Behaviour 在 Handler 前跑 FluentValidation","驗證擋門口"],
+["Web 為何引用 Infrastructure？","只為 DI 註冊，Web 是組合根","門面迎客不下廚"],
+["換資料庫改哪層？","只改 Infrastructure","外面可替換"],
+["Entity vs Value Object？","實體有身分，值物件以值相等、不可變","實體有身分，值物看內容"],
+["什麼時候不用它？","小專案、一次性 CRUD，過度設計不划算","小用三層，大用乾淨"]
+];
+var fGrid=document.getElementById("flashGrid");
+FLASH.forEach(function(f){
+  var d=document.createElement("div");d.className="flash";d.setAttribute("role","button");d.setAttribute("tabindex","0");
+  d.innerHTML='<div class="flash-in"><div class="face front"><b>'+f[0]+'</b><span>點一下看答案</span></div><div class="face back"><b>'+f[1]+'</b><span>口訣：'+f[2]+'</span></div></div>';
+  function flip(){d.classList.toggle("flipped")}
+  d.onclick=flip;
+  d.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();flip();}};
+  fGrid.appendChild(d);
+});
+</script>
+</body>
+</html>
