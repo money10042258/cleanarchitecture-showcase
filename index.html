@@ -741,5 +741,96 @@ FLASH.forEach(function(f){
   fGrid.appendChild(d);
 });
 </script>
+<!-- BB-ENHANCE-20270102 -->
+
+<style>
+.bb4{max-width:1100px;margin:28px auto;padding:20px 16px 32px;font-family:system-ui,"Noto Sans TC",sans-serif}
+.bb4 h2{font-size:24px;margin:0 0 6px}.bb4 .note{opacity:.75;font-size:14px;margin:0 0 16px}
+.bb4 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+.bb4 .card{border:1px solid rgba(128,128,128,.4);border-radius:14px;padding:16px}
+.bb4 .card h3{margin:0 0 10px;font-size:17px}
+.bb4 button{cursor:pointer;border:1px solid rgba(128,128,128,.5);border-radius:9px;padding:8px 14px;margin:3px 3px 3px 0;background:transparent;color:inherit;font:inherit;min-height:40px}
+.bb4 button.on{background:#2563eb;color:#fff;border-color:#2563eb}
+.bb4 input,.bb4 select{padding:9px;border-radius:9px;border:1px solid rgba(128,128,128,.5);background:transparent;color:inherit;font:inherit;margin:3px 3px 3px 0;max-width:100%}
+.bb4 .out{white-space:pre-wrap;background:rgba(128,128,128,.12);border-radius:10px;padding:12px;font-size:14px;line-height:1.7;margin-top:10px;min-height:44px}
+.bb4 label{display:block;font-size:14px;margin:6px 0}
+.bb4 table{width:100%;border-collapse:collapse;font-size:14px}.bb4 td,.bb4 th{border-bottom:1px solid rgba(128,128,128,.3);padding:6px 4px;text-align:left}
+</style>
+
+<section class="bb4" id="bb4-clean">
+<h2>互動補強區（2027-01-02 新增，真操作）</h2>
+<p class="note">學習展示・非原版軟體。下面三個工具都能真的按、真的算：分層依賴檢查、CQRS 待辦、架構測驗。</p>
+<div class="grid">
+<div class="card"><h3>1. 分層依賴檢查器</h3>
+<p>Clean Architecture 規則：依賴只能往內指（Web→Application→Domain，Infrastructure→Application/Domain），Domain 不依賴任何人。</p>
+<label>從哪一層 <select id="bb4-from"><option>Web</option><option>Application</option><option>Domain</option><option>Infrastructure</option></select></label>
+<label>依賴哪一層 <select id="bb4-to"><option>Domain</option><option>Application</option><option>Web</option><option>Infrastructure</option></select></label>
+<button id="bb4-check">檢查合不合法</button>
+<button data-bb4pair="Domain,Infrastructure">試違規例子</button>
+<button data-bb4pair="Web,Application">試合法例子</button>
+<div class="out" id="bb4-dep-out">選好兩層按檢查。</div></div>
+
+<div class="card"><h3>2. CQRS 待辦（Command 寫、Query 讀）</h3>
+<p>新增/完成走 Command，列表走 Query，兩邊分開就是 CQRS 的核心。</p>
+<input id="bb4-todo-in" placeholder="輸入待辦，例如：讀完第3章" size="24">
+<button id="bb4-todo-add">送出 CreateTodoCommand</button>
+<button id="bb4-todo-query">執行 GetTodosQuery</button>
+<button id="bb4-todo-clear">清空</button>
+<div class="out" id="bb4-todo-out">尚無待辦。先新增一筆。</div></div>
+
+<div class="card"><h3>3. 架構小測驗（3 題）</h3>
+<div id="bb4-quiz"></div>
+<button id="bb4-quiz-check">交卷看分數</button>
+<button id="bb4-quiz-reset">重做</button>
+<div class="out" id="bb4-quiz-out">選完三題按交卷。</div></div>
+</div></section>
+<script>
+(function(){
+var allowed={Web:["Application","Domain"],Application:["Domain"],Domain:[],Infrastructure:["Application","Domain"]};
+function checkDep(){
+ var f=document.getElementById("bb4-from").value,t=document.getElementById("bb4-to").value;
+ var ok=f!==t&&allowed[f].indexOf(t)>=0;
+ document.getElementById("bb4-dep-out").textContent=(ok?"✅ 合法：":"❌ 違規：")+f+" → "+t+(ok?"，依賴往內指，符合 Clean Architecture。":"，依賴往外指或同層亂指。Domain 必須零依賴，改用介面（Port）由外層實作。");
+}
+document.getElementById("bb4-check").addEventListener("click",checkDep);
+document.querySelectorAll("[data-bb4pair]").forEach(function(b){b.addEventListener("click",function(){var p=b.getAttribute("data-bb4pair").split(",");document.getElementById("bb4-from").value=p[0];document.getElementById("bb4-to").value=p[1];checkDep();});});
+var todos=[],log=[];
+function renderTodos(msg){
+ var lines=todos.length?todos.map(function(x,i){return (i+1)+". ["+(x.done?"完成":"待辦")+"] "+x.title;}).join("\n"):"（空）";
+ document.getElementById("bb4-todo-out").textContent=msg+"\nQuery 結果：\n"+lines+"\n— 事件紀錄 —\n"+log.join("\n");
+}
+document.getElementById("bb4-todo-add").addEventListener("click",function(){
+ var v=document.getElementById("bb4-todo-in").value.trim();
+ if(!v){renderTodos("⚠️ 驗證失敗：標題不能空白（FluentValidation 擋下）。");return;}
+ todos.push({title:v,done:false});log.push("Command: CreateTodoCommand(\""+v+"\") → Handler → 存入 Repository");
+ document.getElementById("bb4-todo-in").value="";renderTodos("✅ Command 執行成功。");
+});
+document.getElementById("bb4-todo-query").addEventListener("click",function(){log.push("Query: GetTodosQuery → 直接讀取，不改資料");renderTodos("🔍 Query 執行（唯讀）。點下面按鈕可完成第一筆待辦。");});
+document.getElementById("bb4-todo-clear").addEventListener("click",function(){todos=[];log=[];renderTodos("已清空。");});
+var doneBtn=document.createElement("button");doneBtn.textContent="完成第一筆（CompleteTodoCommand）";
+doneBtn.addEventListener("click",function(){var t=todos.filter(function(x){return !x.done;})[0];if(t){t.done=true;log.push("Command: CompleteTodoCommand(\""+t.title+"\")");renderTodos("✅ 已完成："+t.title);}else renderTodos("沒有待辦可完成。");});
+document.getElementById("bb4-todo-out").parentNode.appendChild(doneBtn);
+var quiz=[
+ {q:"Domain 層可以依賴 Entity Framework 嗎？",opts:["可以，方便就好","不可以，Domain 零依賴","只可以依賴一半"],a:1,why:"Domain 是核心，資料庫是外層細節，用介面隔開。"},
+ {q:"CQRS 把什麼分開？",opts:["前端和後端","寫入 Command 與讀取 Query","測試和正式環境"],a:1,why:"Command 改狀態、Query 只讀，兩邊可各自最佳化。"},
+ {q:"Controller 應該直接寫 SQL 嗎？",opts:["應該，快","不應該，經 Application 層與介面","看心情"],a:1,why:"Controller 只收請求，邏輯在 Application，存取經介面。"}];
+function renderQuiz(){
+ document.getElementById("bb4-quiz").innerHTML=quiz.map(function(x,i){
+  return "<p><b>"+(i+1)+". "+x.q+"</b></p>"+x.opts.map(function(o,j){
+   return '<label><input type="radio" name="bb4q'+i+'" value="'+j+'"> '+o+"</label>";}).join("");
+ }).join("");
+}
+renderQuiz();
+document.getElementById("bb4-quiz-check").addEventListener("click",function(){
+ var score=0,lines=[];
+ quiz.forEach(function(x,i){var s=document.querySelector('input[name="bb4q'+i+'"]:checked');
+  if(s&&Number(s.value)===x.a){score++;lines.push((i+1)+". ✅ "+x.why);}
+  else lines.push((i+1)+". ❌ 正解："+x.opts[x.a]+"。"+x.why);});
+ document.getElementById("bb4-quiz-out").textContent="分數 "+score+"/3\n"+lines.join("\n");
+});
+document.getElementById("bb4-quiz-reset").addEventListener("click",function(){renderQuiz();document.getElementById("bb4-quiz-out").textContent="已重做，選完按交卷。";});
+})();
+</script>
+
 </body>
 </html>
